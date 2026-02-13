@@ -1,0 +1,11 @@
+{
+  "name": "github-projects-mcp-server",
+  "version": "1.0.0",
+  "description": "MCP server connecting AI assistants to a personal GitHub account",
+  "private": true,
+  "scripts": {
+    "dev": "supabase functions serve --no-verify-jwt mcp",
+    "deploy": "supabase functions deploy --no-verify-jwt mcp",
+    "inspect": "npx @modelcontextprotocol/inspector"
+  }
+}

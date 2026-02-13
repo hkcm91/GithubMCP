@@ -1,0 +1,611 @@
+openapi: 3.0.3
+info:
+  title: GitHub Projects MCP Server — REST API
+  description: >
+    REST API layer for the GitHub Projects MCP Server. Provides read/write
+    access to a personal GitHub account's repositories, commits, issues, pull
+    requests, and activity summaries. Designed for use as GPT Custom Actions.
+  version: 1.0.0
+servers:
+  - url: https://{project-ref}.supabase.co/functions/v1/mcp
+    description: Supabase Edge Function (replace {project-ref} with your project reference)
+
+paths:
+  /api/repos:
+    get:
+      operationId: listRepos
+      summary: List all repositories
+      description: Returns all repositories with key metadata sorted by the specified order.
+      parameters:
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [updated, pushed, created, name]
+            default: updated
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 30
+        - name: include_private
+          in: query
+          schema:
+            type: boolean
+            default: true
+      responses:
+        "200":
+          description: List of repositories
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+
+  /api/repos/{repo}:
+    get:
+      operationId: getRepo
+      summary: Get repository details
+      parameters:
+        - name: repo
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Repository name or alias
+      responses:
+        "200":
+          description: Repository details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+
+  /api/repos/{repo}/commits:
+    get:
+      operationId: listCommits
+      summary: List recent commits
+      parameters:
+        - name: repo
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: branch
+          in: query
+          schema:
+            type: string
+        - name: since
+          in: query
+          schema:
+            type: string
+          description: ISO date or relative (e.g. "this week")
+        - name: until
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          description: List of commits
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+
+  /api/repos/{repo}/commits/{sha}:
+    get:
+      operationId: getCommit
+      summary: Get commit details
+      parameters:
+        - name: repo
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: sha
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Commit details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+
+  /api/repos/{repo}/branches:
+    get:
+      operationId: listBranches
+      summary: List branches
+      parameters:
+        - name: repo
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Branch list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  default_branch:
+                    type: string
+                  branches:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name:
+                          type: string
+                        protected:
+                          type: boolean
+                        is_default:
+                          type: boolean
+
+  /api/repos/{repo}/files/{path}:
+    get:
+      operationId: getFile
+      summary: Read file contents
+      parameters:
+        - name: repo
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: path
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: branch
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: File contents
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+
+  /api/repos/{repo}/readme:
+    get:
+      operationId: getReadme
+      summary: Get README
+      parameters:
+        - name: repo
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: README content
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+
+  /api/repos/{repo}/tree/{path}:
+    get:
+      operationId: listDirectory
+      summary: List directory contents
+      parameters:
+        - name: repo
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: path
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: branch
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Directory listing
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+
+  /api/repos/{repo}/issues:
+    get:
+      operationId: listIssues
+      summary: List issues
+      parameters:
+        - name: repo
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: state
+          in: query
+          schema:
+            type: string
+            enum: [open, closed, all]
+            default: open
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Issue list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+    post:
+      operationId: createIssue
+      summary: Create an issue
+      parameters:
+        - name: repo
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title:
+                  type: string
+                body:
+                  type: string
+                labels:
+                  type: array
+                  items:
+                    type: string
+                assignees:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "200":
+          description: Created issue
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+
+  /api/repos/{repo}/issues/{number}:
+    patch:
+      operationId: updateIssue
+      summary: Update an issue
+      parameters:
+        - name: repo
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: number
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                state:
+                  type: string
+                  enum: [open, closed]
+                title:
+                  type: string
+                body:
+                  type: string
+                labels:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "200":
+          description: Updated issue
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+
+  /api/repos/{repo}/issues/{number}/comments:
+    post:
+      operationId: addIssueComment
+      summary: Add issue comment
+      parameters:
+        - name: repo
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: number
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body:
+                  type: string
+      responses:
+        "200":
+          description: Comment added
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+
+  /api/repos/{repo}/pulls:
+    get:
+      operationId: listPullRequests
+      summary: List pull requests
+      parameters:
+        - name: repo
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: state
+          in: query
+          schema:
+            type: string
+            enum: [open, closed, all]
+            default: open
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          description: Pull request list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+
+  /api/activity:
+    get:
+      operationId: activitySummary
+      summary: Get activity summary across all repos
+      parameters:
+        - name: since
+          in: query
+          schema:
+            type: string
+          description: ISO date or relative (e.g. "this week", "last 7 days")
+        - name: until
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Activity summary
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+
+  /api/repos/{repo}/compare/{base}/{head}:
+    get:
+      operationId: compareBranches
+      summary: Compare two branches
+      parameters:
+        - name: repo
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: base
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: head
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Branch comparison
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+
+  /api/repos/{repo}/languages:
+    get:
+      operationId: getLanguages
+      summary: Get language breakdown
+      parameters:
+        - name: repo
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Language breakdown
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+
+  /api/search/code:
+    get:
+      operationId: searchCode
+      summary: Search code across repos
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Search term
+        - name: repo
+          in: query
+          schema:
+            type: string
+          description: Limit to specific repo
+        - name: language
+          in: query
+          schema:
+            type: string
+          description: Filter by language
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+
+  /api/repos/{repo}/pages:
+    get:
+      operationId: getPagesStatus
+      summary: Get GitHub Pages status
+      parameters:
+        - name: repo
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Pages status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+
+  /api/sync/notion:
+    post:
+      operationId: syncToNotion
+      summary: Sync GitHub activity to Notion
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                repo:
+                  type: string
+                  description: Sync specific repo, or omit for all
+                update_status:
+                  type: boolean
+                  default: false
+      responses:
+        "200":
+          description: Sync results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+
+  /api/sync/notion/weekly:
+    post:
+      operationId: notionWeeklyReport
+      summary: Generate weekly report in Notion
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                week_of:
+                  type: string
+                  description: ISO date of Monday for the report week
+      responses:
+        "200":
+          description: Weekly report
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
